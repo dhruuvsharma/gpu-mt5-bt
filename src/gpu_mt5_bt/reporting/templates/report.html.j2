@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ meta.strategy }} — {{ meta.symbol }} {{ meta.timeframe }}</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         margin: 0; padding: 24px; background: #f7f8fa; color: #1f2937; }
+  h1, h2 { color: #111827; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin-top: 32px; border-bottom: 1px solid #d1d5db; padding-bottom: 4px; }
+  .meta { color: #4b5563; font-size: 13px; margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: #fff; border-radius: 6px; padding: 12px 16px;
+          box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+  .card .label { color: #6b7280; font-size: 12px; text-transform: uppercase; }
+  .card .value { font-size: 20px; font-weight: 600; margin-top: 4px; }
+  .pos { color: #059669; }
+  .neg { color: #dc2626; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px;
+          box-shadow: 0 1px 2px rgba(0,0,0,0.05); border-radius: 6px; overflow: hidden; }
+  th, td { padding: 6px 10px; border-bottom: 1px solid #f3f4f6; text-align: right; }
+  th { background: #f9fafb; color: #4b5563; font-weight: 600; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  .plot { margin: 16px 0; }
+</style>
+{{ plotly_script|safe }}
+</head>
+<body>
+<h1>{{ meta.strategy }} — {{ meta.symbol }} {{ meta.timeframe }}</h1>
+<div class="meta">
+  Period {{ meta.start or "(start of data)" }} → {{ meta.end or "(end of data)" }} ·
+  {{ meta.n_bars }} bars · {{ meta.n_combos }} combos · runtime {{ meta.runtime_human }} ·
+  generated {{ meta.generated_at }}
+</div>
+
+<h2>Best run summary</h2>
+<div class="grid">
+  <div class="card"><div class="label">Final equity</div>
+       <div class="value {% if best.final_equity >= meta.starting_balance %}pos{% else %}neg{% endif %}">
+         {{ best.final_equity|fmt(2) }}
+       </div></div>
+  <div class="card"><div class="label">Profit factor</div>
+       <div class="value">{{ best.profit_factor|fmt(2) }}</div></div>
+  <div class="card"><div class="label">Sharpe</div>
+       <div class="value">{{ best.sharpe|fmt(2) }}</div></div>
+  <div class="card"><div class="label">Sortino</div>
+       <div class="value">{{ best.sortino|fmt(2) }}</div></div>
+  <div class="card"><div class="label">Max drawdown</div>
+       <div class="value neg">{{ (best.max_drawdown_pct * 100)|fmt(2) }}%</div></div>
+  <div class="card"><div class="label">Calmar</div>
+       <div class="value">{{ best.calmar|fmt(2) }}</div></div>
+  <div class="card"><div class="label">Total trades</div>
+       <div class="value">{{ best.total_trades|int }}</div></div>
+  <div class="card"><div class="label">Win rate</div>
+       <div class="value">{{ best.win_rate_pct|fmt(1) }}%</div></div>
+</div>
+
+<h2>Best parameters</h2>
+<table>
+  <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+  <tbody>
+  {% for k, v in best.params.items() %}
+    <tr><td>{{ k }}</td><td>{{ v }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Equity & drawdown</h2>
+<div class="plot">{{ equity_div|safe }}</div>
+<div class="plot">{{ drawdown_div|safe }}</div>
+
+{% if heatmaps %}
+<h2>Parameter heatmaps ({{ meta.metric_to_optimize }})</h2>
+{% for div in heatmaps %}
+<div class="plot">{{ div|safe }}</div>
+{% endfor %}
+{% endif %}
+
+<h2>Metric distributions across all combos</h2>
+{% for div in histograms %}
+<div class="plot">{{ div|safe }}</div>
+{% endfor %}
+
+<h2>Top {{ top_n }} runs</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      {% for p in param_columns %}<th>{{ p }}</th>{% endfor %}
+      <th>Final equity</th><th>Sharpe</th><th>Profit factor</th><th>Calmar</th>
+      <th>Max DD %</th><th>Trades</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for row in top_rows %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      {% for p in param_columns %}<td>{{ row[p] }}</td>{% endfor %}
+      <td>{{ row.final_equity|fmt(2) }}</td>
+      <td>{{ row.sharpe|fmt(2) }}</td>
+      <td>{{ row.profit_factor|fmt(2) }}</td>
+      <td>{{ row.calmar|fmt(2) }}</td>
+      <td>{{ (row.max_drawdown_pct * 100)|fmt(2) }}</td>
+      <td>{{ row.total_trades|int }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>Top {{ trade_rows|length }} trades from best run</h2>
+<table>
+  <thead>
+    <tr>
+      <th>#</th><th>Open time</th><th>Close time</th><th>Side</th>
+      <th>Open</th><th>Close</th><th>Lots</th><th>Profit</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for t in trade_rows %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ t.open_time_str }}</td>
+      <td>{{ t.close_time_str }}</td>
+      <td>{{ "BUY" if t.side > 0 else "SELL" }}</td>
+      <td>{{ t.open_price|fmt(5) }}</td>
+      <td>{{ t.close_price|fmt(5) }}</td>
+      <td>{{ t.lots|fmt(2) }}</td>
+      <td class="{% if t.profit >= 0 %}pos{% else %}neg{% endif %}">{{ t.profit|fmt(2) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</body>
+</html>

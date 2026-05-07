@@ -1,0 +1,35 @@
+strategy: donchian_breakout
+
+data:
+  source: csv
+  path: examples/data/EURUSD_H1.csv
+  symbol: EURUSD
+  timeframe: H1
+  start: 2020-01-01
+  end:   2024-12-31
+
+execution:
+  starting_balance: 10000
+  leverage: 100
+  commission_per_lot: 7.0
+  slippage_points: 2
+  spread_mode: from_bars
+
+position_sizing:
+  mode: percent_risk
+  risk_pct: 0.01
+
+optimization:
+  channel_period: { min: 10, max: 60, step: 2 }
+  exit_period:    { min: 5, max: 30, step: 1 }
+  atr_period:     { min: 7, max: 28, step: 1 }
+  stop_atr_mult:  { min: 1.0, max: 4.0, step: 0.5 }
+
+distributed:
+  ray_address: auto
+  chunk_size: 5000
+  num_gpus_per_worker: 1
+
+output:
+  metric_to_optimize: calmar
+  keep_top_n_trades: 50

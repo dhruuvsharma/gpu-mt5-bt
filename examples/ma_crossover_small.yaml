@@ -1,0 +1,39 @@
+# Compact example for quick end-to-end smoke runs.
+# ~200 combos finish in seconds on a single GPU; great for first-time validation.
+
+strategy: ma_cross
+
+data:
+  source: csv
+  path: examples/data/EURUSD_H1.csv
+  symbol: EURUSD
+  timeframe: H1
+  start: 2022-01-01
+  end:   2024-12-31
+
+execution:
+  starting_balance: 10000
+  leverage: 100
+  commission_per_lot: 7.0
+  slippage_points: 1
+  spread_mode: from_bars
+  stop_out_pct: 0.5
+  triple_swap_wednesday: true
+
+position_sizing:
+  mode: fixed_lot
+  lot: 0.1
+
+optimization:
+  fast_period: { min: 5,  max: 20, step: 1 }   # 16
+  slow_period: { min: 30, max: 80, step: 5 }   # 11
+  trailing_stop_atr: 0.0
+
+distributed:
+  ray_address: local
+  chunk_size: 50
+  num_gpus_per_worker: 1
+
+output:
+  metric_to_optimize: sharpe
+  keep_top_n_trades: 25

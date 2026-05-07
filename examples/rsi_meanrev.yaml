@@ -1,0 +1,36 @@
+strategy: rsi_meanrev
+
+data:
+  source: csv
+  path: examples/data/EURUSD_H1.csv
+  symbol: EURUSD
+  timeframe: H1
+  start: 2018-01-01
+  end:   2024-12-31
+
+execution:
+  starting_balance: 10000
+  leverage: 100
+  commission_per_lot: 7.0
+  slippage_points: 1
+  spread_mode: from_bars
+  stop_out_pct: 0.5
+
+position_sizing:
+  mode: fixed_lot
+  lot: 0.1
+
+optimization:
+  rsi_period: { min: 7, max: 28, step: 1 }
+  oversold:  { min: 15, max: 35, step: 1 }
+  overbought: { min: 65, max: 85, step: 1 }
+  exit_rsi:  { min: 45, max: 55, step: 1 }
+
+distributed:
+  ray_address: auto
+  chunk_size: 8000
+  num_gpus_per_worker: 1
+
+output:
+  metric_to_optimize: profit_factor
+  keep_top_n_trades: 25

@@ -1,0 +1,55 @@
+# Build artifacts
+build/
+dist/
+*.egg-info/
+*.egg
+wheels/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Numba / CUDA caches
+.numba_cache/
+
+# Ray / Plasma
+/tmp/ray
+ray_results/
+
+# Claude Code local settings
+.claude/
+
+# Backtest output directories
+runs/
+
+# Generated synthetic data — run examples/generate_sample_data.py to recreate
+examples/data/*.csv
+examples/data/*.parquet
+
+# MT5 strategy-tester reports
+*.htm
+
+# Jupyter
+.ipynb_checkpoints/
